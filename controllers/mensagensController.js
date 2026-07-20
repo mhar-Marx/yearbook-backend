@@ -1,65 +1,63 @@
-import prisma from '../prisma/client.js'; // importa o singleton do Prisma
+import prisma from '../prisma/client.js';
 
-// GET /mensagens — lista todas as mensagens (mais recentes primeiro, com dados do autor)
-export async function listarMensagens(req, res) {
+// GET /mensagens — lista todas as mensagens
+export async function listarMensagens(req, res, next) {
   try {
     const mensagens = await prisma.mensagem.findMany({
-      orderBy: { criadoEm: 'desc' },  // mais recente primeiro
+      orderBy: { criadoEm: 'desc' },
       include: {
-        autor: {                        // traz dados do autor junto
+        autor: {
           select: {
-            nome: true,                 // nome do autor
-            fotoUrl: true,              // foto do autor
+            nome: true,
+            fotoUrl: true,
           },
         },
       },
     });
-    res.json(mensagens); // retorna a lista com autor embutido
+    res.json(mensagens);
   } catch (error) {
-    res.status(500).json({ erro: "Erro ao listar mensagens" });
+    next(error); // Delega erro 500 para o middleware global
   }
 }
 
-// 🎯 POST /mensagens — cria uma nova mensagem
-export async function criarMensagem(req, res) {
-  const { texto, imagemUrl, autorId } = req.body;
-
-  // Validação: se texto não existir ou for vazio, retorna 400
-  if (!texto || texto.trim() === "") {
-    return res.status(400).json({ erro: "O campo texto é obrigatório" });
-  }
-
+// POST /mensagens — cria uma nova mensagem
+export async function criarMensagem(req, res, next) {
   try {
+    const { texto, imagemUrl, autorId } = req.body;
+
+    // Validação de erro esperado (400) permanece aqui dentro
+    if (!texto || texto.trim() === '') {
+      return res.status(400).json({ erro: 'O campo texto é obrigatório' });
+    }
+
     const novaMensagem = await prisma.mensagem.create({
       data: {
         texto,
         imagemUrl,
-        autorId: Number(autorId), // Converte o autorId para número inteiro conforme o aviso
+        autorId: Number(autorId),
       },
     });
-    
-    // Retorna status 201 com o objeto criado
+
     return res.status(201).json(novaMensagem);
   } catch (error) {
-    return res.status(500).json({ erro: "Erro ao criar mensagem" });
+    next(error); // Delega erro inesperado (500) para o middleware global
   }
 }
 
-// 🎯 DELETE /mensagens/:id — deleta uma mensagem
-export async function deletarMensagem(req, res) {
+// DELETE /mensagens/:id — deleta uma mensagem
+export async function deletarMensagem(req, res, next) {
   const { id } = req.params;
 
   try {
     await prisma.mensagem.delete({
       where: {
-        id: Number(id), // Converte o ID da URL para número inteiro
+        id: Number(id),
       },
     });
 
-    // Retorna status 204 sem corpo (No Content)
     return res.status(204).send();
   } catch (error) {
-    // Se o ID não existir no banco, o Prisma vai lançar um erro e cair aqui
-    return res.status(404).json({ erro: "Mensagem não encontrada" });
+    // Erro esperado 404 (Prisma lança erro se a mensagem não existir)
+    return res.status(404).json({ erro: 'Mensagem não encontrada' });
   }
 }
