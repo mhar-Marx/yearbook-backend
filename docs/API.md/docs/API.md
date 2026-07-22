@@ -219,3 +219,8 @@ Exclui uma mensagem do mural.
   - `403` — Não é dono da mensagem nem ADMIN
   - `404` — Mensagem não encontrada
 
+## CORS
+
+Esta API tem CORS habilitado para qualquer origem. Você pode consumi-la
+de qualquer domínio (localhost, Vercel, etc.) sem configuração adicional
+no cliente.
